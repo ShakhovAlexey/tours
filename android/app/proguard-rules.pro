@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class com.printix.tours.**$$serializer { *; }
+-keepclassmembers class com.printix.tours.** { *** Companion; }
+-keepclasseswithmembers class com.printix.tours.** { kotlinx.serialization.KSerializer serializer(...); }
