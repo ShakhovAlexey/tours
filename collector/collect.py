@@ -17,7 +17,7 @@ from ru import ru_destination, ru_board  # noqa: E402
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 BIG_DROP = 0.10
 HISTORY_DAYS = 60
-FALLBACK_RATES = {"$": 3.35, "€": 3.9, "₪": 1.0}
+FALLBACK_RATES = {"$": 3.35, "€": 3.9, "£": 4.4, "₪": 1.0}
 
 
 def log(msg):
@@ -44,6 +44,8 @@ def rates():
         for x in js["exchangeRates"]:
             if x["key"] == "USD":
                 r["$"] = x["currentExchangeRate"] / x["unit"]
+            if x["key"] == "GBP":
+                r["£"] = x["currentExchangeRate"] / x["unit"]
             if x["key"] == "EUR":
                 r["€"] = x["currentExchangeRate"] / x["unit"]
     except Exception as e:  # noqa: BLE001
@@ -77,6 +79,8 @@ def main():
     clean = []
     for it in items:
         if it["id"] in seen or not it.get("start") or it["start"] < today:
+            continue
+        if it["currency"] == "₪":  # отели в Израиле, не турпакеты за границу
             continue
         seen.add(it["id"])
         r = rate.get(it["currency"], rate["$"])
