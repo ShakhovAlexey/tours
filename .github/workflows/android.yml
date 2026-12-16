@@ -24,7 +24,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
           cp app/build/outputs/apk/release/app-release.apk tours.apk
           echo "${{ github.run_number }}" > version.txt
       - name: Выложить APK в релиз app-latest
@@ -37,3 +38,12 @@ jobs:
           files: |
             android/tours.apk
             android/version.txt
+      - name: Сохранить лог ошибки
+        if: failure()
+        run: |
+          cp android/build.log /tmp/build.log 2>/dev/null || echo "нет лога" > /tmp/build.log
+          git config user.name "tours-bot"; git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan ci-logs
+          git rm -rqf --cached . && git clean -fdxq
+          cp /tmp/build.log build.log && git add build.log
+          git commit -qm "Лог сборки ${{ github.run_number }}" && git push -f origin ci-logs
