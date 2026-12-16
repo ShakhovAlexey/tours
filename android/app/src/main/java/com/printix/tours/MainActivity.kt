@@ -257,7 +257,8 @@ fun TourCard(t: Tour, onClick: () -> Unit) {
                 }
                 Text("${dateRu(t.start)} – ${dateRu(t.end)} · ${t.nightsOrCalc ?: "?"} ноч. · ${t.board_ru}",
                     fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${t.agencyName} · ${t.composition}", fontSize = 12.sp, color = Muted)
+                Text("✈ ${if (t.kind == "organized") "Орг. тур" else "Перелёт + отель"} · ${t.agencyName}", fontSize = 12.sp, color = Accent)
+                Text(t.composition, fontSize = 12.sp, color = Muted)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${fmt(t.price_pp_ils)} ₪", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Accent)
@@ -291,6 +292,10 @@ fun FilterSheet(items: List<Tour>, f: Filter, onChange: (Filter) -> Unit, onClos
             listOf("Цена за человека", "Цена за всех", "Ближайшие даты", "Новые").forEachIndexed { i, s ->
                 FilterChip(f.sort == i, { onChange(f.copy(sort = i)) }, { Text(s) })
             }
+        }
+        Section("Тип")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Все", "Перелёт + отель", "Организованные туры").forEachIndexed { i, s -> FilterChip(f.kind == i, { onChange(f.copy(kind = i)) }, { Text(s) }) }
         }
         Section("Куда")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -356,6 +361,7 @@ fun TourDetails(t: Tour, hist: List<Pair<String, Int>>, all: List<Tour>, watched
         Text(t.place, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) { Text(t.hotel, fontSize = 15.sp); Spacer(Modifier.width(6.dp)); Stars(t.stars) }
         Spacer(Modifier.height(8.dp))
+        Info("Что входит", "✈ ${t.kindRu}")
         Info("Даты", "${dateRu(t.start)} – ${dateRu(t.end)} (${t.nightsOrCalc ?: "?"} ноч.)")
         Info("Питание", t.board_ru.ifBlank { "—" })
         Info("Состав", t.composition)

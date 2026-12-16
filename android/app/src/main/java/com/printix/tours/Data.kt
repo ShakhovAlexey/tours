@@ -42,7 +42,9 @@ data class Tour(
     val url: String = "",
     val image: String = "",
     val first_seen: String = "",
+    val kind: String = "package",
 ) {
+    val kindRu: String get() = if (kind == "organized") "Организованный тур с перелётом" else "Перелёт + отель"
     val place: String get() = destination_ru.ifBlank { destination }
     val agencyName: String get() = AGENCIES[agency] ?: agency
     val startDate: LocalDate? get() = start?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -98,6 +100,7 @@ data class Filter(
     val kids: Int = 0,                          // 0 любые, 1 только с детьми, 2 только взрослые
     val maxPricePp: Int = 0,                    // ₪ на человека, 0 = без ограничения
     val sort: Int = 0,                          // 0 цена/чел, 1 цена всего, 2 дата, 3 новые
+    val kind: Int = 0,                          // 0 все, 1 перелёт+отель, 2 организованные туры
 ) {
     fun matches(t: Tour): Boolean {
         if (query.isNotBlank()) {
@@ -111,6 +114,8 @@ data class Filter(
         if (agencies.isNotEmpty() && t.agency !in agencies) return false
         if (boards.isNotEmpty() && t.board_ru !in boards) return false
         if (t.stars < minStars) return false
+        if (kind == 1 && t.kind != "package") return false
+        if (kind == 2 && t.kind != "organized") return false
         if (kids == 1 && t.children == 0) return false
         if (kids == 2 && t.children > 0) return false
         if (maxPricePp > 0 && t.price_pp_ils > maxPricePp) return false
@@ -137,6 +142,8 @@ data class Filter(
         if (agencies.isNotEmpty()) add(agencies.joinToString { AGENCIES[it] ?: it })
         if (boards.isNotEmpty()) add(boards.joinToString())
         if (minStars > 0) add("от $minStars★")
+        if (kind == 1) add("перелёт + отель")
+        if (kind == 2) add("организованные туры")
         if (kids == 1) add("с детьми")
         if (kids == 2) add("только взрослые")
         if (maxPricePp > 0) add("до ${fmt(maxPricePp)} ₪/чел")

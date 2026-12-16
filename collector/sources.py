@@ -81,6 +81,7 @@ def _eshet_item(p):
         "flight": " ".join(x for x in [an.get("flightAirline"), an.get("flightDirect")] if x),
         "url": urljoin("https://www.eshet.com", quote(link, safe="/?=&%:._-")),
         "image": p.get("Img") or "",
+        "kind": "package",
     }
 
 
@@ -174,8 +175,16 @@ def parse_engine_cards(page, agency, base, today=None):
         hotel = re.search(r'__(?:hotelName|text-hotel)[^"]*"[^>]*title="([^"]*)"', c)
         if not href or not price or not hotel or not hotel.group(1).strip():
             continue
-        if "FLIGHT_PACKAGE " in c and "HOTEL_FLIGHT_PACKAGE" not in c:
-            continue
+        typ = re.search(r'comp-singleOpendPromotion\s+([A-Z_]{4,})', c)
+        cat = re.search(r'"item_category":\s*"([^"]+)"', c)
+        typ = typ.group(1) if typ else ""
+        cat = cat.group(1) if cat else ""
+        if typ == "HOTEL_FLIGHT_PACKAGE" or cat == "חבילת נופש":
+            kind = "package"
+        elif "מאורגנ" in cat or "ORG" in typ:
+            kind = "organized"
+        else:
+            continue  # только отель, только перелёт, отели в Израиле — пропускаем
         t = text(c)
         dm = t.split("בין התאריכים,", 1)[-1]
         ds = DATE_RE.findall(dm)[:2]
@@ -234,6 +243,7 @@ def parse_engine_cards(page, agency, base, today=None):
             "url": urljoin(base, html.unescape(href.group(1).strip())),
             "image": urljoin(base, html.unescape(img)) if img else "",
             "composition": comp,
+            "kind": kind,
         })
     return out
 
